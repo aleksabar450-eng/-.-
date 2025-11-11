@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор мер поддержки для БАС</title>
+    <style>
+        :root {
+            --primary-color: #c62828;
+            --secondary-color: #757575;
+            --light-gray: #f5f5f5;
+            --dark-gray: #424242;
+            --white: #ffffff;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--primary-color);
+            color: var(--white);
+            padding: 20px 0;
+            text-align: center;
+            border-radius: 8px 8px 0 0;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .calculator {
+            background-color: var(--white);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background-color: var(--secondary-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .step {
+            display: none;
+            padding: 30px;
+        }
+        
+        .step.active {
+            display: block;
+        }
+        
+        .step-title {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 22px;
+            border-bottom: 1px solid var(--light-gray);
+            padding-bottom: 10px;
+        }
+        
+        .question {
+            margin-bottom: 25px;
+        }
+        
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .option {
+            background-color: var(--light-gray);
+            padding: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .option:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .option.selected {
+            border-color: var(--primary-color);
+            background-color: rgba(198, 40, 40, 0.1);
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-prev {
+            background-color: var(--secondary-color);
+            color: var(--white);
+        }
+        
+        .btn-prev:hover {
+            background-color: #616161;
+        }
+        
+        .btn-next {
+            background-color: var(--primary-color);
+            color: var(--white);
+        }
+        
+        .btn-next:hover {
+            background-color: #b71c1c;
+        }
+        
+        .result {
+            padding: 30px;
+        }
+        
+        .result-title {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .measures-list {
+            margin-bottom: 30px;
+        }
+        
+        .measure-item {
+            background-color: var(--light-gray);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .measure-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .conditional-measures {
+            background-color: rgba(198, 40, 40, 0.05);
+            padding: 20px;
+            border-radius: 6px;
+            margin-top: 30px;
+        }
+        
+        .conditional-title {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .regional-info {
+            background-color: rgba(117, 117, 117, 0.1);
+            padding: 20px;
+            border-radius: 6px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .regional-info.active {
+            display: block;
+        }
+        
+        .regional-title {
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .restart-btn {
+            background-color: var(--primary-color);
+            color: var(--white);
+            display: block;
+            margin: 30px auto 0;
+            padding: 12px 30px;
+        }
+        
+        .restart-btn:hover {
+            background-color: #b71c1c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Калькулятор мер поддержки для БАС</h1>
+            <p class="subtitle">Подбор федеральных и региональных мер поддержки для разработчиков, производителей и операторов беспилотных авиационных систем</p>
+        </header>
+        
+        <div class="calculator">
+            <div class="progress-bar" id="progressBar"></div>
+            
+            <!-- Шаг 1: Тип деятельности -->
+            <div class="step active" id="step1">
+                <h2 class="step-title">Шаг 1: Тип деятельности</h2>
+                <div class="question">
+                    <p class="question-text">Выберите основной вид деятельности вашей организации:</p>
+                    <div class="options">
+                        <div class="option" data-value="software">Разработка программного обеспечения для БАС</div>
+                        <div class="option" data-value="production">Производство беспилотных платформ или компонентов</div>
+                        <div class="option" data-value="operation">Эксплуатация БАС (аэрофотосъемка, мониторинг и т.д.)</div>
+                        <div class="option" data-value="services">Оказание услуг с использованием БАС</div>
+                        <div class="option" data-value="research">Научно-исследовательская деятельность в области БАС</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn-next" onclick="nextStep(1)">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 2: Стадия проекта -->
+            <div class="step" id="step2">
+                <h2 class="step-title">Шаг 2: Стадия проекта</h2>
+                <div class="question">
+                    <p class="question-text">На какой стадии находится ваш проект?</p>
+                    <div class="options">
+                        <div class="option" data-value="research">НИОКР (научно-исследовательские и опытно-конструкторские работы)</div>
+                        <div class="option" data-value="prototype">Создание прототипа</div>
+                        <div class="option" data-value="production">Серийное производство</div>
+                        <div class="option" data-value="implementation">Внедрение в реальный сектор экономики</div>
+                        <div class="option" data-value="scaling">Масштабирование производства/услуг</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn-prev" onclick="prevStep(2)">Назад</button>
+                    <button class="btn-next" onclick="nextStep(2)">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 3: Уровень технологической готовности -->
+            <div class="step" id="step3">
+                <h2 class="step-title">Шаг 3: Уровень технологической готовности (УТГ)</h2>
+                <div class="question">
+                    <p class="question-text">Определите уровень технологической готовности вашего продукта:</p>
+                    <div class="options">
+                        <div class="option" data-value="1-3">УТГ 1-3 (научно-исследовательская стадия)</div>
+                        <div class="option" data-value="4-6">УТГ 4-6 (опытно-конструкторская разработка)</div>
+                        <div class="option" data-value="7-9">УТГ 7-9 (серийное производство и коммерциализация)</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn-prev" onclick="prevStep(3)">Назад</button>
+                    <button class="btn-next" onclick="nextStep(3)">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 4: Наличие патентов -->
+            <div class="step" id="step4">
+                <h2 class="step-title">Шаг 4: Наличие патентов или сертификатов</h2>
+                <div class="question">
+                    <p class="question-text">Имеются ли у вашей организации патенты или сертификаты на продукцию/технологии?</p>
+                    <div class="options">
+                        <div class="option" data-value="yes">Да, имеются</div>
+                        <div class="option" data-value="no">Нет, не имеются</div>
+                        <div class="option" data-value="process">В процессе получения</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn-prev" onclick="prevStep(4)">Назад</button>
+                    <button class="btn-next" onclick="nextStep(4)">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 5: Региональная принадлежность -->
+            <div class="step" id="step5">
+                <h2 class="step-title">Шаг 5: Региональная принадлежность</h2>
+                <div class="question">
+                    <p class="question-text">Выберите регион, в котором зарегистрирована ваша организация:</p>
+                    <div class="options">
+                        <div class="option" data-value="federal">Только федеральные меры</div>
+                        <div class="option" data-value="kaluga">Калужская область</div>
+                        <div class="option" data-value="sakhalin">Сахалинская область</div>
+                        <div class="option" data-value="samara">Самарская область</div>
+                        <div class="option" data-value="moscow_region">Московская область</div>
+                        <div class="option" data-value="nizhny">Нижегородская область</div>
+                        <div class="option" data-value="moscow">Москва</div>
+                        <div class="option" data-value="petersburg">Санкт-Петербург</div>
+                        <div class="option" data-value="other">Другой регион</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn-prev" onclick="prevStep(5)">Назад</button>
+                    <button class="btn-next" onclick="calculateResults()">Получить результат</button>
+                </div>
+            </div>
+            
+            <!-- Результаты -->
+            <div class="step" id="results">
+                <div class="result">
+                    <h2 class="result-title">Результаты подбора мер поддержки</h2>
+                    
+                    <div class="measures-list" id="measuresList">
+                        <!-- Сюда будут добавлены доступные меры поддержки -->
+                    </div>
+                    
+                    <div class="regional-info" id="regionalInfo">
+                        <p class="regional-title">Информация по региональным мерам поддержки</p>
+                        <p>В данный момент по указанному региону меры поддержки прорабатываются. Для уточнения условий получения мер поддержки в данном регионе рекомендуем обратиться в соответствующие организации, которые их предоставляют.</p>
+                    </div>
+                    
+                    <div class="conditional-measures">
+                        <h3 class="conditional-title">Указанный расчет является предварительным. Вы могли бы претендовать на дополнительные меры, если:</h3>
+                        <ul id="conditionalList">
+                            <!-- Сюда будут добавлены условные меры -->
+                        </ul>
+                    </div>
+                    
+                    <div class="conditional-measures">
+                        <h3 class="conditional-title">Вам могут быть интересны следующие меры поддержки:</h3>
+                        <ul id="recommendedList">
+                            <!-- Сюда будут добавлены рекомендуемые меры -->
+                        </ul>
+                    </div>
+                    
+                    <button class="restart-btn" onclick="restartCalculator()">Пройти опрос заново</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Хранение ответов пользователя
+        const userAnswers = {
+            activity: '',
+            stage: '',
+            readiness: '',
+            patents: '',
+            region: ''
+        };
+        
+        // База мер поддержки (упрощенная версия)
+        const supportMeasures = {
+            // Меры для разработки ПО
+            software: {
+                research: {
+                    '1-3': ['Субсидии на НИОКР (до 50% затрат)', 'Гранты на исследования в области БАС'],
+                    '4-6': ['Льготное кредитование на разработку ПО', 'Компенсация затрат на тестирование'],
+                    '7-9': ['Субсидии на коммерциализацию ПО', 'Поддержка экспорта программных решений']
+                },
+                prototype: {
+                    '1-3': ['Гранты на создание прототипа ПО', 'Консультационная поддержка'],
+                    '4-6': ['Финансирование опытной эксплуатации', 'Поддержка участия в выставках'],
+                    '7-9': ['Субсидии на сертификацию ПО', 'Маркетинговая поддержка']
+                },
+                production: {
+                    '1-3': [],
+                    '4-6': [],
+                    '7-9': ['Субсидии на масштабирование производства ПО', 'Поддержка создания франшизы']
+                }
+            },
+            // Меры для производства
+            production: {
+                research: {
+                    '1-3': ['Субсидии на НИОКР (до 70% затрат)', 'Гранты на разработку компонентов БАС'],
+                    '4-6': ['Льготные кредиты на ОКР', 'Компенсация затрат на испытания'],
+                    '7-9': ['Субсидии на внедрение инноваций', 'Поддержка экспорта продукции']
+                },
+                prototype: {
+                    '1-3': ['Гранты на создание прототипа оборудования', 'Технологическая поддержка'],
+                    '4-6': ['Финансирование опытного производства', 'Поддержка участия в отраслевых выставках'],
+                    '7-9': ['Субсидии на сертификацию оборудования', 'Маркетинговая поддержка']
+                },
+                production: {
+                    '1-3': [],
+                    '4-6': ['Компенсация затрат на закупку оборудования (до 30%)', 'Льготный кредит на пополнение оборотных средств'],
+                    '7-9': ['Субсидии на модернизацию производства', 'Поддержка экспорта готовой продукции']
+                }
+            },
+            // Меры для эксплуатации
+            operation: {
+                research: {
+                    '1-3': ['Гранты на исследования в области применения БАС'],
+                    '4-6': ['Льготные кредиты на разработку услуг', 'Компенсация затрат на тестирование услуг'],
+                    '7-9': ['Субсидии на коммерциализацию услуг', 'Поддержка экспорта услуг']
+                },
+                prototype: {
+                    '1-3': ['Гранты на создание прототипа услуги', 'Консультационная поддержка'],
+                    '4-6': ['Финансирование опытной эксплуатации услуг', 'Поддержка участия в выставках'],
+                    '7-9': ['Субсидии на сертификацию услуг', 'Маркетинговая поддержка']
+                },
+                production: {
+                    '1-3': [],
+                    '4-6': ['Компенсация затрат на приобретение БАС (до 20%)', 'Льготный кредит на развитие бизнеса'],
+                    '7-9': ['Субсидии на масштабирование бизнеса', 'Поддержка выхода на новые рынки']
+                }
+            }
+        };
+        
+        // Условные меры поддержки
+        const conditionalMeasures = [
+            "При наличии патентов: Грант на патентование до 5 млн руб.",
+            "При выходе на экспорт: Таможенные преференции для экспортеров",
+            "При увеличении УТГ: Дополнительные субсидии на коммерциализацию",
+            "При создании рабочих мест: Компенсация затрат на оплату труда",
+            "При участии в госпрограммах: Ускоренная процедура получения поддержки"
+        ];
+        
+        // Рекомендуемые меры
+        const recommendedMeasures = [
+            "Субсидии на НИОКР (до 50% затрат)",
+            "Льготное кредитование для серийного производства",
+            "Компенсация затрат на сертификацию",
+            "Таможенные преференции для экспортеров",
+            "Гранты на участие в международных выставках"
+        ];
+        
+        // Функции для работы с шагами
+        let currentStep = 1;
+        const totalSteps = 5;
+        
+        function updateProgressBar() {
+            const progress = ((currentStep - 1) / totalSteps) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+        
+        function nextStep(step) {
+            // Сохраняем выбранный ответ
+            const selectedOption = document.querySelector(`#step${step} .option.selected`);
+            if (!selectedOption) {
+                alert('Пожалуйста, выберите вариант ответа');
+                return;
+            }
+            
+            // Сохраняем ответ в зависимости от шага
+            switch(step) {
+                case 1:
+                    userAnswers.activity = selectedOption.dataset.value;
+                    break;
+                case 2:
+                    userAnswers.stage = selectedOption.dataset.value;
+                    break;
+                case 3:
+                    userAnswers.readiness = selectedOption.dataset.value;
+                    break;
+                case 4:
+                    userAnswers.patents = selectedOption.dataset.value;
+                    break;
+                case 5:
+                    userAnswers.region = selectedOption.dataset.value;
+                    break;
+            }
+            
+            // Переходим к следующему шагу
+            document.getElementById(`step${step}`).classList.remove('active');
+            document.getElementById(`step${step + 1}`).classList.add('active');
+            currentStep = step + 1;
+            updateProgressBar();
+        }
+        
+        function prevStep(step) {
+            document.getElementById(`step${step}`).classList.remove('active');
+            document.getElementById(`step${step - 1}`).classList.add('active');
+            currentStep = step - 1;
+            updateProgressBar();
+        }
+        
+        // Обработчики выбора опций
+        document.querySelectorAll('.option').forEach(option => {
+            option.addEventListener('click', function() {
+                // Снимаем выделение с других опций в этой группе
+                const parent = this.parentElement;
+                parent.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                
+                // Выделяем выбранную опцию
+                this.classList.add('selected');
+            });
+        });
+        
+        // Функция расчета результатов
+        function calculateResults() {
+            // Сохраняем ответ для последнего шага
+            const selectedOption = document.querySelector(`#step5 .option.selected`);
+            if (!selectedOption) {
+                alert('Пожалуйста, выберите вариант ответа');
+                return;
+            }
+            userAnswers.region = selectedOption.dataset.value;
+            
+            // Переходим к результатам
+            document.getElementById('step5').classList.remove('active');
+            document.getElementById('results').classList.add('active');
+            document.getElementById('progressBar').style.width = '100%';
+            
+            // Получаем меры поддержки на основе ответов
+            let measures = [];
+            
+            if (supportMeasures[userAnswers.activity] && 
+                supportMeasures[userAnswers.activity][userAnswers.stage] && 
+                supportMeasures[userAnswers.activity][userAnswers.stage][userAnswers.readiness]) {
+                measures = supportMeasures[userAnswers.activity][userAnswers.stage][userAnswers.readiness];
+            }
+            
+            // Добавляем федеральные меры по умолчанию
+            measures.push('Информационно-консультационная поддержка');
+            measures.push('Участие в образовательных программах и мероприятиях');
+            
+            // Отображаем меры поддержки
+            const measuresList = document.getElementById('measuresList');
+            measuresList.innerHTML = '';
+            
+            if (measures.length > 0) {
+                measures.forEach(measure => {
+                    const measureItem = document.createElement('div');
+                    measureItem.className = 'measure-item';
+                    measureItem.innerHTML = `<div class="measure-title">${measure}</div>`;
+                    measuresList.appendChild(measureItem);
+                });
+            } else {
+                measuresList.innerHTML = '<p>На основе ваших ответов не найдено подходящих мер поддержки. Рекомендуем обратиться за консультацией.</p>';
+            }
+            
+            // Показываем информацию о региональных мерах, если выбран регион
+            if (userAnswers.region !== 'federal' && userAnswers.region !== 'other') {
+                document.getElementById('regionalInfo').classList.add('active');
+            }
+            
+            // Добавляем условные меры
+            const conditionalList = document.getElementById('conditionalList');
+            conditionalList.innerHTML = '';
+            conditionalMeasures.forEach(measure => {
+                const li = document.createElement('li');
+                li.textContent = measure;
+                conditionalList.appendChild(li);
+            });
+            
+            // Добавляем рекомендуемые меры
+            const recommendedList = document.getElementById('recommendedList');
+            recommendedList.innerHTML = '';
+            recommendedMeasures.forEach(measure => {
+                const li = document.createElement('li');
+                li.textContent = measure;
+                recommendedList.appendChild(li);
+            });
+        }
+        
+        // Функция перезапуска калькулятора
+        function restartCalculator() {
+            // Сбрасываем ответы
+            Object.keys(userAnswers).forEach(key => {
+                userAnswers[key] = '';
+            });
+            
+            // Сбрасываем выделение опций
+            document.querySelectorAll('.option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // Сбрасываем прогресс
+            document.getElementById('progressBar').style.width = '0%';
+            
+            // Возвращаемся к первому шагу
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+            currentStep = 1;
+            
+            // Скрываем региональную информацию
+            document.getElementById('regionalInfo').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
